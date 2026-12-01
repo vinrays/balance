@@ -16,6 +16,7 @@
 .lt tr.tot td{border-top:2px solid #1f2d3d;border-bottom:none;font-weight:bold}
 .th2{display:flex;align-items:baseline;gap:10px;margin-top:26px}
 .th2 h2{margin:0;border:none;padding:0}
+.fx{margin-top:26px}.fx .sum{grid-template-columns:1fr 1fr}.fxn{font-size:13px;color:#5b6573;margin-top:8px}
 .tag{font-size:12px;color:#5b6573;background:#f0f2f5;padding:2px 8px;border-radius:9px}
 
 @media (max-width:600px){
@@ -46,17 +47,37 @@ body{margin:14px!important}
 <tr><td>19-Jul-2024</td><td class='m'>20,000.00</td><td class='m int' data-d='2024-07-19' data-p='20000'></td></tr>
 <tr><td>07-May-2024</td><td class='m'>26,000.00</td><td class='m int' data-d='2024-05-07' data-p='26000'></td></tr>
 <tr class='tot'><td>Total</td><td class='m'>66,500.00</td><td class='m' id='itot2'></td></tr></table>
+<div class='fx'><div class='th2' style='margin-top:0'><h2>Total in other currencies</h2></div>
+<div class='sum' style='margin-top:10px'><div class='card'>US Dollar<b id='usd'>…</b></div><div class='card'>Indian Rupee<b id='inr'>…</b></div></div>
+<div class='fxn' id='fxn'>Loading today's exchange rates…</div></div>
 </div>
 <script>
 const fmt=n=>n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
 const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
 function interest(P,start,end,r){const days=Math.max(0,Math.round((end-start)/864e5));if(r<=0||!days)return 0;let bal=P,acc=0,d=new Date(start);for(let i=0;i<days;i++){acc+=bal*r/365;const nx=new Date(d.getTime()+864e5);if(nx.getUTCMonth()!==d.getUTCMonth()){bal+=acc;acc=0;}d=nx;}return bal+acc-P;}
-let RATE=9;
+let RATE=9,TOTAL=0;
 function calc(){const r=RATE/100;const n=new Date(),end=new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));
 const as=String(n.getDate()).padStart(2,'0')+'-'+MO[n.getMonth()]+'-'+n.getFullYear();document.getElementById('asof').textContent=as;
 let t=0;document.querySelectorAll('td.int[data-d]').forEach(c=>{const I=Math.round(interest(+c.dataset.p,D(c.dataset.d),end,r)*100)/100;t+=I;c.textContent=fmt(I);});
-document.getElementById('itot').textContent=fmt(t);document.getElementById('itot2').textContent=fmt(t);document.getElementById('itot3').textContent='A$ '+fmt(66500+t);
+document.getElementById('itot').textContent=fmt(t);document.getElementById('itot2').textContent=fmt(t);document.getElementById('itot3').textContent='A$ '+fmt(66500+t);TOTAL=66500+t;
 document.getElementById('rtxt').textContent=RATE.toFixed(2)+'%';}
 calc();
+async function fx(){
+  const srcs=[
+    ['https://api.frankfurter.dev/v1/latest?base=AUD&symbols=USD,INR',j=>({u:j.rates.USD,i:j.rates.INR,d:j.date,s:'European Central Bank (via Frankfurter)'})],
+    ['https://open.er-api.com/v6/latest/AUD',j=>({u:j.rates.USD,i:j.rates.INR,d:new Date(j.time_last_update_unix*1000).toISOString().slice(0,10),s:'open.er-api.com'})]
+  ];
+  for(const [url,map] of srcs){
+    try{const r=await fetch(url);if(!r.ok)continue;const x=map(await r.json());if(!(x.u>0&&x.i>0))continue;
+      document.getElementById('usd').textContent='US$ '+fmt(TOTAL*x.u);
+      document.getElementById('inr').textContent='₹ '+(TOTAL*x.i).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const [y,m,d]=x.d.split('-');
+      document.getElementById('fxn').textContent='1 AUD = '+x.u.toFixed(4)+' USD = '+x.i.toFixed(2)+' INR · rates of '+d+'-'+MO[m-1]+'-'+y+' · source: '+x.s+'. For reference only; the balance is in AUD.';
+      return;}catch(e){}
+  }
+  document.getElementById('usd').textContent='—';document.getElementById('inr').textContent='—';
+  document.getElementById('fxn').textContent="Couldn't load exchange rates right now. Please refresh later.";
+}
+fx();
 </script></body></html>
