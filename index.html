@@ -8,9 +8,6 @@
 .wrap .card.hl b{font-size:26px;color:#163d7a}
 .sub{color:#5b6573;font-size:14px;margin:2px 0 16px}
 .rate{margin:14px 0 4px;font-size:14px;color:#1f2d3d;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rate>span:first-child{white-space:nowrap}
-.rate button{font-size:13px;padding:3px 9px;white-space:nowrap;border:1px solid #9dbbe6;background:#fff;color:#163d7a;border-radius:5px;cursor:pointer}
-.rate input{width:70px;font-size:14px;padding:3px 5px}
-.pv{background:#fff3cd;color:#7a5a00;padding:1px 7px;border-radius:9px;font-size:12px}
 .lt{width:100%;max-width:560px;border-collapse:collapse;margin-top:8px;font-size:14px}
 .lt th,.lt td{border:none;border-bottom:1px solid #e3e7ed;padding:7px 10px;text-align:left;white-space:nowrap}
 .lt th{background:#f6f8fb;color:#1f2d3d}
@@ -37,9 +34,7 @@ body{margin:14px!important}
 <div class='card'>Accrued interest<b id='itot'>0.00</b></div>
 <div class='card hl'>Total including interest<b id='itot3'>0.00</b></div>
 </div>
-<div class='rate'><span>Rate: <b id='rtxt'>9.00%</b> · Monthly compounding</span> <span id='pv'></span>
-<button id='eb' onclick="document.getElementById('ed').style.display='inline-flex';this.style.display='none'">Edit rate</button>
-<span id='ed' style='display:none;gap:6px;align-items:center;flex-wrap:wrap'><label for='rate'>Rate (% per year, minimum 9)</label><input id='rate' type='number' value='9' step='0.25' min='9'><button onclick='apply()'>Preview calculation</button></span></div>
+<div class='rate'><span>Rate: <b id='rtxt'>9.00%</b> · Monthly compounding</span></div>
 <div style='font-size:12px;color:#5b6573'>The rate applies to all transactions below, each from its own date.</div>
 <div class='th2'><h2>Transactions</h2></div>
 <table class='lt'><tr><th>Date</th><th class='m'>Amount</th><th class='m'>Interest</th></tr>
@@ -61,8 +56,6 @@ function calc(){const r=RATE/100;const n=new Date(),end=new Date(Date.UTC(n.getF
 const as=String(n.getDate()).padStart(2,'0')+'-'+MO[n.getMonth()]+'-'+n.getFullYear();document.getElementById('asof').textContent=as;
 let t=0;document.querySelectorAll('td.int[data-d]').forEach(c=>{const I=Math.round(interest(+c.dataset.p,D(c.dataset.d),end,r)*100)/100;t+=I;c.textContent=fmt(I);});
 document.getElementById('itot').textContent=fmt(t);document.getElementById('itot2').textContent=fmt(t);document.getElementById('itot3').textContent=fmt(66500+t);
-document.getElementById('rtxt').textContent=RATE.toFixed(2)+'%';document.getElementById('pv').innerHTML=RATE!==9?"<span class='pv'>Preview: not saved</span>":"";}
-function apply(){let v=parseFloat(document.getElementById('rate').value);if(!(v>=9))v=9;document.getElementById('rate').value=v;RATE=v;calc();}
-document.getElementById('rate').addEventListener('keydown',e=>{if(e.key==='Enter')apply();});
+document.getElementById('rtxt').textContent=RATE.toFixed(2)+'%';}
 calc();
 </script></body></html>
