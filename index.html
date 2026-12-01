@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta name='viewport' content='width=device-width, initial-scale=1'><meta charset='utf-8'><title>💰 Balance till date</title><link rel='icon' href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23163d7a'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EA$%3C/text%3E%3C/svg%3E"><style>body{font-family:-apple-system,Segoe UI,Arial,sans-serif;margin:28px;color:#222}h2{font-size:19px}</style></head><body><div class='wrap'>
+<style>
+.wrap{max-width:560px}
+.wrap .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0}
+.wrap .card{border:1px solid #d5dbe5;border-radius:8px;padding:12px 14px;min-width:0;color:#1f2d3d}
+.wrap .card b{display:block;font-size:22px;color:#1f2d3d;margin-top:4px}
+.wrap .card.hl{background:#eaf2fd;border-color:#9dbbe6}
+.wrap .card.hl b{font-size:26px;color:#163d7a}
+.sub{color:#5b6573;font-size:14px;margin:2px 0 16px}
+.rate{margin:14px 0 4px;font-size:14px;color:#1f2d3d;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rate>span:first-child{white-space:nowrap}
+.rate button{font-size:13px;padding:3px 9px;white-space:nowrap;border:1px solid #9dbbe6;background:#fff;color:#163d7a;border-radius:5px;cursor:pointer}
+.rate input{width:70px;font-size:14px;padding:3px 5px}
+.pv{background:#fff3cd;color:#7a5a00;padding:1px 7px;border-radius:9px;font-size:12px}
+.lt{width:100%;max-width:560px;border-collapse:collapse;margin-top:8px;font-size:14px}
+.lt th,.lt td{border:none;border-bottom:1px solid #e3e7ed;padding:7px 10px;text-align:left;white-space:nowrap}
+.lt th{background:#f6f8fb;color:#1f2d3d}
+.lt .m{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lt tr.tot td{border-top:2px solid #1f2d3d;border-bottom:none;font-weight:bold}
+.th2{display:flex;align-items:baseline;gap:10px;margin-top:26px}
+.th2 h2{margin:0;border:none;padding:0}
+.tag{font-size:12px;color:#5b6573;background:#f0f2f5;padding:2px 8px;border-radius:9px}
+
+@media (max-width:600px){
+body{margin:14px!important}
+.wrap .sum{grid-template-columns:1fr 1fr;gap:10px}
+.wrap .card{padding:10px 12px}
+.wrap .card b{font-size:20px}
+.wrap .card.hl{grid-column:1/-1}
+.wrap .card.hl b{font-size:28px}
+.lt{font-size:13px}.lt th,.lt td{padding:6px 6px}
+}
+</style>
+<h2 style='margin:0;border:none;font-size:22px'>Balance summary</h2>
+<div class='sub'>As of <b id='asof'></b> · All amounts in AUD</div>
+<div class='sum'>
+<div class='card'>Amount given<b>66,500.00</b></div>
+<div class='card'>Accrued interest<b id='itot'>0.00</b></div>
+<div class='card hl'>Total including interest<b id='itot3'>0.00</b></div>
+</div>
+<div class='rate'><span>Rate: <b id='rtxt'>9.00%</b> · Monthly compounding</span> <span id='pv'></span>
+<button id='eb' onclick="document.getElementById('ed').style.display='inline-flex';this.style.display='none'">Edit rate</button>
+<span id='ed' style='display:none;gap:6px;align-items:center;flex-wrap:wrap'><label for='rate'>Rate (% per year, minimum 9)</label><input id='rate' type='number' value='9' step='0.25' min='9'><button onclick='apply()'>Preview calculation</button></span></div>
+<div style='font-size:12px;color:#5b6573'>The rate applies to all transactions below, each from its own date.</div>
+<div class='th2'><h2>Transactions</h2></div>
+<table class='lt'><tr><th>Date</th><th class='m'>Amount</th><th class='m'>Interest</th></tr>
+<tr><td>15-Sep-2026</td><td class='m'>7,000.00</td><td class='m int' data-d='2026-09-15' data-p='7000'></td></tr>
+<tr><td>16-Jun-2026</td><td class='m'>6,000.00</td><td class='m int' data-d='2026-06-16' data-p='6000'></td></tr>
+<tr><td>27-Feb-2026</td><td class='m'>5,000.00</td><td class='m int' data-d='2026-02-27' data-p='5000'></td></tr>
+<tr><td>03-Sep-2025</td><td class='m'>2,500.00</td><td class='m int' data-d='2025-09-03' data-p='2500'></td></tr>
+<tr><td>19-Jul-2024</td><td class='m'>20,000.00</td><td class='m int' data-d='2024-07-19' data-p='20000'></td></tr>
+<tr><td>07-May-2024</td><td class='m'>26,000.00</td><td class='m int' data-d='2024-05-07' data-p='26000'></td></tr>
+<tr class='tot'><td>Total</td><td class='m'>66,500.00</td><td class='m' id='itot2'></td></tr></table>
+</div>
+<script>
+const fmt=n=>n.toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d));};
+function interest(P,start,end,r){const days=Math.max(0,Math.round((end-start)/864e5));if(r<=0||!days)return 0;let bal=P,acc=0,d=new Date(start);for(let i=0;i<days;i++){acc+=bal*r/365;const nx=new Date(d.getTime()+864e5);if(nx.getUTCMonth()!==d.getUTCMonth()){bal+=acc;acc=0;}d=nx;}return bal+acc-P;}
+let RATE=9;
+function calc(){const r=RATE/100;const n=new Date(),end=new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));
+const as=String(n.getDate()).padStart(2,'0')+'-'+MO[n.getMonth()]+'-'+n.getFullYear();document.getElementById('asof').textContent=as;
+let t=0;document.querySelectorAll('td.int[data-d]').forEach(c=>{const I=Math.round(interest(+c.dataset.p,D(c.dataset.d),end,r)*100)/100;t+=I;c.textContent=fmt(I);});
+document.getElementById('itot').textContent=fmt(t);document.getElementById('itot2').textContent=fmt(t);document.getElementById('itot3').textContent=fmt(66500+t);
+document.getElementById('rtxt').textContent=RATE.toFixed(2)+'%';document.getElementById('pv').innerHTML=RATE!==9?"<span class='pv'>Preview: not saved</span>":"";}
+function apply(){let v=parseFloat(document.getElementById('rate').value);if(!(v>=9))v=9;document.getElementById('rate').value=v;RATE=v;calc();}
+document.getElementById('rate').addEventListener('keydown',e=>{if(e.key==='Enter')apply();});
+calc();
+</script></body></html>
